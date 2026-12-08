@@ -16,25 +16,28 @@ class IncludeExpansionError(Exception):
 
 
 def expand_includes(source: Path, library_dir: Path) -> str:
-    """Return source text with quoted includes recursively expanded."""
+    """Return source text with each quoted include expanded at most once."""
     source = source.resolve()
     library_dir = library_dir.resolve()
 
-    def expand(path: Path, stack: tuple[Path, ...]) -> str:
-        if path in stack:
-            chain = " -> ".join(str(item) for item in (*stack, path))
-            raise IncludeExpansionError(f"cyclic include: {chain}")
-
+    def read_lines(path: Path) -> list[tuple[str, Path, int]]:
         try:
             contents = path.read_text(encoding="utf-8")
         except OSError as exc:
             raise IncludeExpansionError(f"cannot read {path}: {exc}") from exc
 
-        expanded_lines: list[str] = []
-        for line_number, line in enumerate(contents.splitlines(keepends=True), 1):
+        return [
+            (line, path, line_number)
+            for line_number, line in enumerate(contents.splitlines(keepends=True), 1)
+        ]
+
+    lines = read_lines(source)
+    included_paths = {source}
+
+    while True:
+        for index, (line, path, line_number) in enumerate(lines):
             match = INCLUDE_RE.match(line.rstrip("\r\n"))
             if match is None:
-                expanded_lines.append(line)
                 continue
 
             include_name = match.group(1)
@@ -43,7 +46,11 @@ def expand_includes(source: Path, library_dir: Path) -> str:
                 library_dir / include_name,
             )
             included_path = next(
-                (candidate.resolve() for candidate in candidates if candidate.is_file()),
+                (
+                    candidate.resolve()
+                    for candidate in candidates
+                    if candidate.is_file()
+                ),
                 None,
             )
             if included_path is None:
@@ -51,21 +58,31 @@ def expand_includes(source: Path, library_dir: Path) -> str:
                     f'{path}:{line_number}: cannot find quoted include "{include_name}"'
                 )
 
-            replacement = expand(included_path, (*stack, path))
-            expanded_lines.append(replacement)
-            if line.endswith(("\n", "\r")) and replacement and not replacement.endswith(
-                ("\n", "\r")
-            ):
-                expanded_lines.append("\n")
-
-        return "".join(expanded_lines)
-
-    return expand(source, ())
+            if included_path in included_paths:
+                lines.pop(index)
+            else:
+                included_paths.add(included_path)
+                replacement = read_lines(included_path)
+                if (
+                    line.endswith(("\n", "\r"))
+                    and replacement
+                    and not replacement[-1][0].endswith(("\n", "\r"))
+                ):
+                    last_line, last_path, last_line_number = replacement[-1]
+                    replacement[-1] = (
+                        f"{last_line}\n",
+                        last_path,
+                        last_line_number,
+                    )
+                lines[index : index + 1] = replacement
+            break
+        else:
+            return "".join(line for line, _, _ in lines)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Recursively expand quoted C++ includes from a template library.",
+        description="Expand each quoted C++ include at most once from a template library.",
         epilog=(
             "Quoted includes are searched relative to the including file, then "
             "in LIBRARY_DIR. Angle-bracket includes (such as <bits/stdc++.h>) "
@@ -92,7 +109,7 @@ def main() -> int:
     try:
         result = expand_includes(args.source, args.library_dir)
         if args.output is None:
-            sys.stdout.reconfigure(newline="\n") # type: ignore
+            sys.stdout.reconfigure(newline="\n")  # type: ignore
             sys.stdout.write(result)
         else:
             args.output.write_text(result, encoding="utf-8", newline="\n")
