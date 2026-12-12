@@ -131,10 +131,24 @@ b * dynamic_modint32(2);  // 推荐
 
 ## 实现要点
 
-两个版本共享 `detail::basic_modint<Bits, ModulusSource>`：四则运算、`pow`、`inv`、规范化与流读写都只实现一次，`ModulusSource` 只负责提供模数和三个 Montgomery 常数。`modint.hpp` 提供编译期来源 `detail::static_modulus`，`dynamic_modint.hpp` 提供运行时来源 `detail::dynamic_modulus`。
+两个版本共享 `detail::basic_modint<Bits, ModulusSource>`，负责数值包装、运算符、`inv`、整型规范化与流读写。`ModulusSource` 持有 `montgomery_context<Bits>`，上下文负责模数、Montgomery 常数、编码解码及模加减乘幂运算。
 
-模数以 Montgomery 形式保存。乘法先计算双倍宽度乘积，再通过右移和取模完成约减。`pow` 使用二进制快速幂，`inv` 使用扩展欧几里得算法；`std::swap` 在 C++20 之前不是 `constexpr`，所以共享实现手工交换中间变量。
+数值以 Montgomery 形式保存。乘法先计算双倍宽度乘积，再通过 Montgomery 约简恢复为规范余数，不需要除法。`pow` 使用二进制快速幂，`inv` 使用扩展欧几里得算法；共享实现手工交换中间变量以支持 C++17 常量表达式。
 
-静态版本的来源全是 `static constexpr`：`-m^-1 mod 2^Bits`、`2^Bits mod m` 和 `2^(2*Bits) mod m` 在编译期用 Newton 迭代算出，因此整套接口可以用于常量表达式。模数是否合法同样在编译期检查，`static_modulus` 中的 `static_assert` 会在实例化 `basic_modint` 时触发。
+静态来源 `detail::static_modulus` 使用 `inline static constexpr` 上下文，在编译期计算并缓存常数，保留模数的 `static_assert` 检查。动态来源 `detail::dynamic_modulus` 按 `<Bits, Id>` 保存可选上下文；`set_mod` 整体替换上下文，未初始化时访问会触发断言。不同 `Id` 的状态彼此独立。
 
-运行时版本的来源按 `<Bits, Id>` 分别保存模数和 Montgomery 常数，所以不同 `Id` 的模数状态彼此独立；`set_mod` 用同一套 Newton 迭代在运行时计算这些常数。
+### 算法直接使用上下文
+
+单独包含 `weilycoder/number/montgomery.hpp` 即可使用实例化上下文，无需指定 `Id` 或修改全局状态，适合算法内部的局部模运算：
+
+```cpp
+montgomery_context<64> ctx(1000000007);
+auto base = ctx.encode(123);
+auto result = ctx.decode(ctx.pow(base, 456));
+```
+
+- 构造参数必须为大于 1 的奇数，且不超过 `max_modulus()`；约束与模整数相同，断言版构建检查参数。
+- `encode(x)` 接受普通余数 `0 <= x < mod()`；任意整数需先规范化。
+- `decode(x)` 将 Montgomery 余数转换为普通余数；`one()` 返回 Montgomery 表示的 1。
+- `add(a, b)`、`sub(a, b)`、`mul(a, b)`、`pow(a, exponent)` 的操作数与返回值均为同一上下文下 `[0, mod())` 内的 Montgomery 余数，指数为 `std::uint64_t`。
+- 上述接口均为 `constexpr`；上下文独立持有状态，运算不修改上下文，可安全地通过常量引用共享。

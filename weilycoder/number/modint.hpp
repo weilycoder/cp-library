@@ -1,6 +1,6 @@
 #ifndef MODINT_HPP
 #define MODINT_HPP
-#include "integer.hpp"
+#include "montgomery.hpp"
 #include <cassert>
 #include <cstdint>
 #include <istream>
@@ -12,10 +12,9 @@ namespace detail {
 template <typename> inline constexpr bool dependent_false = false;
 
 // Twice the modulus stays below 2^Bits, which the reduction relies on.
-template <int Bits> inline constexpr std::uint64_t modint_max_modulus = (std::uint64_t{1} << (Bits - 1)) - 1;
+template <int Bits> inline constexpr std::uint64_t modint_max_modulus = montgomery_context<Bits>::max_modulus();
 
-// Montgomery arithmetic shared by the compile-time and the runtime modulus versions. `ModulusSource` supplies the modulus
-// and its Montgomery constants: `static_modulus` as compile-time constants, `dynamic_modulus` as the state set_mod writes.
+// Value wrapper shared by compile-time and runtime moduli. The source owns the Montgomery context.
 template <int Bits, typename ModulusSource> class basic_modint {
   static_assert(Bits == 32 || Bits == 64, "modint supports 32-bit and 64-bit values");
   // Completing the source here makes the modulus checks inside static_modulus fire as soon as a modint type is used.
@@ -35,39 +34,37 @@ public:
   // Only a modulus source with mutable state defines this; calling it on the compile-time version fails to compile.
   static void set_mod(std::uint64_t modulus) { ModulusSource::set_mod(modulus); }
 
-  static constexpr value_type mod() { return ModulusSource::mod(); }
+  static constexpr value_type mod() { return context().mod(); }
 
-  constexpr value_type value() const { return reduce(value_); }
+  constexpr value_type value() const { return context().decode(value_); }
   constexpr operator value_type() const { return value(); }
 
   constexpr basic_modint &operator+=(basic_modint rhs) {
-    const value_type modulus = mod();
-    value_ += rhs.value_;
-    if (value_ >= modulus) value_ -= modulus;
+    value_ = context().add(value_, rhs.value_);
     return *this;
   }
 
   constexpr basic_modint &operator-=(basic_modint rhs) {
-    value_ = value_ >= rhs.value_ ? value_ - rhs.value_ : value_ + mod() - rhs.value_;
+    value_ = context().sub(value_, rhs.value_);
     return *this;
   }
 
   constexpr basic_modint &operator*=(basic_modint rhs) {
-    value_ = reduce(static_cast<wide_value_type>(value_) * rhs.value_);
+    value_ = context().mul(value_, rhs.value_);
     return *this;
   }
 
   constexpr basic_modint &operator/=(basic_modint rhs) { return *this *= rhs.inv(); }
 
   // `one()` is one in Montgomery form, which keeps increment, decrement and the power seed free of conversions.
-  constexpr basic_modint &operator++() { return *this += from_encoded(ModulusSource::one()); }
+  constexpr basic_modint &operator++() { return *this += from_encoded(context().one()); }
   constexpr basic_modint operator++(int) {
     basic_modint previous = *this;
     ++*this;
     return previous;
   }
 
-  constexpr basic_modint &operator--() { return *this -= from_encoded(ModulusSource::one()); }
+  constexpr basic_modint &operator--() { return *this -= from_encoded(context().one()); }
   constexpr basic_modint operator--(int) {
     basic_modint previous = *this;
     --*this;
@@ -77,13 +74,7 @@ public:
   constexpr basic_modint operator+() const { return *this; }
   constexpr basic_modint operator-() const { return from_encoded(value_ == 0 ? 0 : mod() - value_); }
 
-  constexpr basic_modint pow(std::uint64_t exponent) const {
-    basic_modint result = from_encoded(ModulusSource::one());
-    for (basic_modint base = *this; exponent != 0; exponent >>= 1, base *= base) {
-      if (exponent & 1) result *= base;
-    }
-    return result;
-  }
+  constexpr basic_modint pow(std::uint64_t exponent) const { return from_encoded(context().pow(value_, exponent)); }
 
   // Extended Euclid on the signed double width; only valid when the modulus and the value are coprime.
   constexpr basic_modint inv() const {
@@ -117,6 +108,7 @@ private:
   using signed_wide_type = typename integer_types<Bits * 2>::signed_type;
 
   value_type value_;
+  static constexpr const montgomery_context<Bits> &context() { return ModulusSource::context(); }
 
   // Wraps an already encoded value instead of running it through the constructor.
   static constexpr basic_modint from_encoded(value_type value) {
@@ -125,17 +117,7 @@ private:
     return result;
   }
 
-  // Returns value * 2^(-Bits) mod modulus for any value below modulus * 2^Bits.
-  static constexpr value_type reduce(wide_value_type value) {
-    const value_type modulus = mod();
-    const value_type factor = static_cast<value_type>(value) * ModulusSource::negative_inverse();
-    value += static_cast<wide_value_type>(factor) * modulus;
-    value >>= Bits;
-    const value_type result = static_cast<value_type>(value);
-    return result >= modulus ? result - modulus : result;
-  }
-
-  static constexpr value_type encode(value_type value) { return reduce(static_cast<wide_value_type>(value) * ModulusSource::r2()); }
+  static constexpr value_type encode(value_type value) { return context().encode(value); }
 
   template <typename T> static constexpr value_type normalize(T value) {
     const value_type modulus = mod();
@@ -151,19 +133,17 @@ private:
   }
 };
 
-// Compile-time modulus: every Montgomery constant is a constant expression, so the whole class can be constant-evaluated.
+// Compile-time source: the entire Montgomery context is cached as a constant expression.
 template <int Bits, std::uint64_t ModulusValue> struct static_modulus {
   using value_type = typename integer_types<Bits>::unsigned_type;
-  using wide_value_type = typename integer_types<Bits * 2>::unsigned_type;
+  static constexpr bool is_static = true;
 
   static_assert(ModulusValue > 1, "the modulus must be greater than one");
   static_assert((ModulusValue & 1) != 0, "the modulus must be odd");
   static_assert(ModulusValue <= modint_max_modulus<Bits>, "the modulus must not exceed max_modulus()");
 
-  static constexpr value_type mod() { return static_cast<value_type>(ModulusValue); }
-  static constexpr value_type negative_inverse() { return negative_inverse_; }
-  static constexpr value_type one() { return one_; }
-  static constexpr value_type r2() { return r2_; }
+  static constexpr value_type mod() { return context_.mod(); }
+  static constexpr const montgomery_context<Bits> &context() { return context_; }
 
   // The compile-time version has no runtime modulus, so this is only reached when set_mod is called on it.
   static void set_mod(std::uint64_t) {
@@ -171,16 +151,7 @@ template <int Bits, std::uint64_t ModulusValue> struct static_modulus {
   }
 
 private:
-  // Newton iteration: every round doubles the number of low bits in which `inverse` is correct.
-  static constexpr value_type compute_negative_inverse() {
-    value_type inverse = 1;
-    for (int width = 2; width <= Bits; width *= 2) inverse *= 2 - mod() * inverse;
-    return static_cast<value_type>(0 - inverse);
-  }
-
-  static constexpr value_type negative_inverse_ = compute_negative_inverse();
-  static constexpr value_type one_ = static_cast<value_type>((wide_value_type{1} << Bits) % mod()); // one in Montgomery form
-  static constexpr value_type r2_ = static_cast<value_type>(static_cast<wide_value_type>(one_) * one_ % mod());
+  static inline constexpr montgomery_context<Bits> context_{ModulusValue};
 };
 } // namespace detail
 
