@@ -7,6 +7,7 @@
 尖括号 include（如 `<bits/stdc++.h>`）不会被展开。每个被包含文件最多插入一次；重复 include 会被删除。
 
 展开完成后，所有顶层 `#include` 会被移动到文件开头，排序并去重；该行为默认开启，可用 `--no-sort-includes` 关闭。
+生成代码的第一行会标注 `Source repository`，并附上本仓库的链接。
 
 ## 基本用法
 
@@ -84,6 +85,7 @@ int main() {}
 上例第二个 `modint.hpp` 会被删除；展开完成后文件开头为（省略展开出的模板代码）：
 
 ```cpp
+// Source repository: https://github.com/weilycoder/cp-library
 #include <bits/stdc++.h>
 #include <cassert>
 #include <cstdint>

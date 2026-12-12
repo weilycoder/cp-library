@@ -16,6 +16,7 @@ INCLUDE_GUARD_RE = re.compile(r"^\s*#\s*ifndef\s+([A-Za-z_]\w*)\s*(?://.*)?$")
 DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\b")
 CONDITIONAL_START_RE = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef)\b")
 ENDIF_RE = re.compile(r"^\s*#\s*endif\b")
+REPOSITORY_URL = "https://github.com/weilycoder/cp-library"
 
 
 class IncludeExpansionError(Exception):
@@ -186,9 +187,11 @@ def expand_includes(source: Path, library_dir: Path, *, sort_includes: bool = Tr
         else:
             break
 
-    if not sort_includes:
-        return "".join(line for line, _, _ in lines)
-    return hoist_includes([line for line, _, _ in lines])
+    if sort_includes:
+        result = hoist_includes([line for line, _, _ in lines])
+    else:
+        result = "".join(line for line, _, _ in lines)
+    return f"// Source repository: {REPOSITORY_URL}\n{result}"
 
 
 def main() -> int:
