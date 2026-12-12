@@ -1,12 +1,13 @@
 # cp-library
 
-竞赛编程（competitive programming）用的 C++ 模板库：定宽整数、Montgomery 取模整数（编译期模数与运行时模数两版），以及把模板展开成可提交单文件的工具。
+竞赛编程（competitive programming）用的 C++ 模板库：定宽整数、Montgomery 取模整数（编译期模数与运行时模数两版）、素性判定与 Pollard-Rho 质因数分解，以及把模板展开成可提交单文件的工具。
 
 详细文档已按模块拆分：
 
 - [定宽整数](docs/number/integer.md) — `uint<Bits>` / `sint<Bits>`
 - [Montgomery 模整数](docs/number/modint.md) — `static_modint` / `dynamic_modint`
 - [素性判定](docs/number/primality.md) — `is_prime(uint<32/64>)`
+- [质因数分解（Pollard-Rho）](docs/number/pollard_rho.md) — `factorize` / `prime_factors`
 - [单文件展开工具](docs/expand-includes.md) — `expand_includes.py`
 
 环境要求：
@@ -24,6 +25,7 @@
 │   └── number/
 │       ├── integer.md
 │       ├── modint.md
+│       ├── pollard_rho.md
 │       └── primality.md
 ├── weilycoder/
 │   ├── ds/
@@ -32,6 +34,7 @@
 │       ├── dynamic_modint.hpp
 │       ├── integer.hpp
 │       ├── modint.hpp
+│       ├── pollard_rho.hpp
 │       └── primality.hpp
 ├── expand_includes.py
 ├── .clang-format
@@ -51,6 +54,8 @@ g++ -std=c++17 -O2 submit.cpp
 #include "weilycoder/number/integer.hpp"
 #include "weilycoder/number/modint.hpp"          // static_modint / modint32 / modint64
 #include "weilycoder/number/dynamic_modint.hpp"  // dynamic_modint<Bits, Id = 0> / dynamic_modint32 / dynamic_modint64
+#include "weilycoder/number/primality.hpp"       // is_prime(uint<32/64>)
+#include "weilycoder/number/pollard_rho.hpp"     // factorize / prime_factors (uint<32/64>)
 ```
 
 ## 代码风格
