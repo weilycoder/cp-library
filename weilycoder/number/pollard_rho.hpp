@@ -18,7 +18,7 @@ constexpr std::uint64_t pollard_rho_advance(std::uint64_t value, std::uint64_t o
 
 // Brent's cycle detection on f(x) = x^2 + offset. The value must be odd, greater than one and composite. Offsets are
 // tried in turn, so no random source is needed and the returned divisor is reproducible.
-inline std::uint64_t pollard_rho_find_factor(std::uint64_t value) {
+constexpr std::uint64_t pollard_rho_find_factor(std::uint64_t value) {
   constexpr std::uint64_t batch_size = 128;
 
   for (std::uint64_t addend = 1;; ++addend) {
@@ -59,7 +59,8 @@ inline std::uint64_t pollard_rho_find_factor(std::uint64_t value) {
   }
 }
 
-inline void pollard_rho_collect(std::uint64_t value, std::vector<std::uint64_t> &factors) {
+// Collects the prime factors of value. The sink must provide push_back(std::uint64_t).
+template <class Sink> constexpr void pollard_rho_collect(std::uint64_t value, Sink &factors) {
   if (value == 1) return;
   if (is_prime(uint<64>(value))) {
     factors.push_back(value);
@@ -69,17 +70,10 @@ inline void pollard_rho_collect(std::uint64_t value, std::vector<std::uint64_t> 
   pollard_rho_collect(divisor, factors);
   pollard_rho_collect(value / divisor, factors);
 }
-} // namespace detail
 
-// Values below two have no prime factors. Otherwise the result is ascending, each prime repeated once per its exponent.
-template <int Bits> std::vector<uint<Bits>> prime_factors(uint<Bits> value) {
-  static_assert(Bits == 32 || Bits == 64, "prime_factors supports 32-bit and 64-bit values");
-  using value_type = typename detail::integer_types<Bits>::unsigned_type;
-
-  std::uint64_t remaining = value.value();
-  if (remaining < 2) return {};
-
-  std::vector<std::uint64_t> factors;
+// Factors remaining into ascending order using trial division followed by Pollard-Rho. Sinks provide push_back and
+// sort, so the runtime entry points and the compile-time ones in pollard_rho_static.hpp share this algorithm.
+template <class Sink> constexpr void pollard_rho_factor_into(std::uint64_t remaining, Sink &factors) {
   constexpr std::uint64_t small_primes[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37};
   for (const std::uint64_t prime : small_primes) {
     while (remaining % prime == 0) {
@@ -87,9 +81,29 @@ template <int Bits> std::vector<uint<Bits>> prime_factors(uint<Bits> value) {
       remaining /= prime;
     }
   }
-  if (remaining > 1) detail::pollard_rho_collect(remaining, factors);
+  if (remaining > 1) pollard_rho_collect(remaining, factors);
+  factors.sort();
+}
 
-  std::sort(factors.begin(), factors.end());
+// Runtime sink. std::vector and std::sort cannot be used in constant expressions.
+struct pollard_rho_vector_sink {
+  std::vector<std::uint64_t> &values;
+
+  void push_back(std::uint64_t value) { values.push_back(value); }
+  void sort() { std::sort(values.begin(), values.end()); }
+};
+} // namespace detail
+
+// Values below two have no prime factors. Otherwise the result is ascending, each prime repeated once per its exponent.
+template <int Bits> std::vector<uint<Bits>> prime_factors(uint<Bits> value) {
+  static_assert(Bits == 32 || Bits == 64, "prime_factors supports 32-bit and 64-bit values");
+  using value_type = typename detail::integer_types<Bits>::unsigned_type;
+
+  std::vector<std::uint64_t> factors;
+  if (value.value() < 2) return {};
+  detail::pollard_rho_vector_sink sink{factors};
+  detail::pollard_rho_factor_into(value.value(), sink);
+
   std::vector<uint<Bits>> result;
   result.reserve(factors.size());
   for (const std::uint64_t factor : factors) result.emplace_back(static_cast<value_type>(factor));
