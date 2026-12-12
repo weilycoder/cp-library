@@ -1,11 +1,11 @@
 # cp-library
 
-竞赛编程（competitive programming）用的 C++ 模板库：定宽整数、Montgomery 取模整数，以及把模板展开成可提交单文件的工具。
+竞赛编程（competitive programming）用的 C++ 模板库：定宽整数、Montgomery 取模整数（编译期模数与运行时模数两版），以及把模板展开成可提交单文件的工具。
 
 详细文档已按模块拆分：
 
-- [定宽整数](docs/integer.md) — `uint<Bits>` / `sint<Bits>`
-- [Montgomery 模整数](docs/modint.md) — `modint32` / `modint64`
+- [定宽整数](docs/number/integer.md) — `uint<Bits>` / `sint<Bits>`
+- [Montgomery 模整数](docs/number/modint.md) — `static_modint` / `dynamic_modint`
 - [素性判定](docs/number/primality.md) — `is_prime(uint<32/64>)`
 - [单文件展开工具](docs/expand-includes.md) — `expand_includes.py`
 
@@ -20,13 +20,19 @@
 ```
 .
 ├── docs/
-│   ├── integer.md
-│   ├── modint.md
-│   └── expand-includes.md
-├── weilycoder/number/
-│   ├── integer.hpp
-│   ├── modint.hpp
-│   └── primality.hpp
+│   ├── expand-includes.md
+│   └── number/
+│       ├── integer.md
+│       ├── modint.md
+│       └── primality.md
+├── weilycoder/
+│   ├── ds/
+│   │   └── fenwick.hpp
+│   └── number/
+│       ├── dynamic_modint.hpp
+│       ├── integer.hpp
+│       ├── modint.hpp
+│       └── primality.hpp
 ├── expand_includes.py
 ├── .clang-format
 └── README.md
@@ -43,7 +49,8 @@ g++ -std=c++17 -O2 submit.cpp
 
 ```cpp
 #include "weilycoder/number/integer.hpp"
-#include "weilycoder/number/modint.hpp"
+#include "weilycoder/number/modint.hpp"          // static_modint / modint32 / modint64
+#include "weilycoder/number/dynamic_modint.hpp"  // dynamic_modint<Bits, Id = 0> / dynamic_modint32 / dynamic_modint64
 ```
 
 ## 代码风格
