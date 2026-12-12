@@ -50,6 +50,7 @@ usage: expand_includes.py [-h] [-I DIR] [-o OUTPUT] source
 - 如果相对路径未找到，再相对于库根目录查找。
 - 同一路径只展开一次。
 - 重复引用会被删除，而不是重复插入。
+- 展开头文件时，会移除包围整个文件的 `#ifndef` / `#define` / `#endif` 防重包含宏；文件内其他条件编译指令会保留。
 - 脚本只识别形如 `#include "path.hpp"` 的引号 include。
 - 找不到文件时退出码为 1，并打印包含源文件名和行号的错误。
 

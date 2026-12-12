@@ -9,10 +9,64 @@ import sys
 from pathlib import Path
 
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"(?:\s*(?://.*)?)$')
+INCLUDE_GUARD_RE = re.compile(r"^\s*#\s*ifndef\s+([A-Za-z_]\w*)\s*(?://.*)?$")
+DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\b")
+CONDITIONAL_START_RE = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef)\b")
+ENDIF_RE = re.compile(r"^\s*#\s*endif\b")
 
 
 class IncludeExpansionError(Exception):
     """Raised when a local include cannot be expanded safely."""
+
+
+def strip_include_guard(lines: list[tuple[str, Path, int]]) -> list[tuple[str, Path, int]]:
+    """Remove a conventional outer #ifndef/#define include guard."""
+    guard_index = next(
+        (index for index, (line, _, _) in enumerate(lines) if line.strip()),
+        None,
+    )
+    if guard_index is None:
+        return lines
+
+    match = INCLUDE_GUARD_RE.match(lines[guard_index][0].strip())
+    if match is None:
+        return lines
+    guard_name = match.group(1)
+
+    define_index = next(
+        (
+            index
+            for index in range(guard_index + 1, len(lines))
+            if lines[index][0].strip()
+        ),
+        None,
+    )
+    if define_index is None:
+        return lines
+    define_match = DEFINE_RE.match(lines[define_index][0].strip())
+    if define_match is None or define_match.group(1) != guard_name:
+        return lines
+
+    depth = 1
+    end_index = None
+    for index in range(guard_index + 1, len(lines)):
+        directive = lines[index][0].strip()
+        if CONDITIONAL_START_RE.match(directive):
+            depth += 1
+        elif ENDIF_RE.match(directive):
+            depth -= 1
+            if depth == 0:
+                end_index = index
+                break
+
+    if end_index is None or any(line.strip() for line, _, _ in lines[end_index + 1 :]):
+        return lines
+
+    return [
+        item
+        for index, item in enumerate(lines)
+        if index not in (guard_index, define_index, end_index)
+    ]
 
 
 def expand_includes(source: Path, library_dir: Path) -> str:
@@ -62,7 +116,7 @@ def expand_includes(source: Path, library_dir: Path) -> str:
                 lines.pop(index)
             else:
                 included_paths.add(included_path)
-                replacement = read_lines(included_path)
+                replacement = strip_include_guard(read_lines(included_path))
                 if (
                     line.endswith(("\n", "\r"))
                     and replacement
