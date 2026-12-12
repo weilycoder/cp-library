@@ -1,6 +1,6 @@
 # cp-library
 
-竞赛编程（competitive programming）用的 C++ 模板库：定宽整数、Montgomery 取模整数（编译期模数与运行时模数两版）、素性判定与 Pollard-Rho 质因数分解（运行期与编译期两个头文件），以及把模板展开成可提交单文件的工具。
+竞赛编程（competitive programming）用的 C++ 模板库：定宽整数、Montgomery 取模整数（编译期模数与运行时模数两版）、素性判定、Pollard-Rho 质因数分解（运行期与编译期两个头文件）与编译期可求值的原根算法，以及把模板展开成可提交单文件的工具。
 
 详细文档已按模块拆分：
 
@@ -9,6 +9,7 @@
 - [素性判定](docs/number/primality.md) — `is_prime(uint<32/64>)`（`constexpr`）
 - [质因数分解（Pollard-Rho）](docs/number/pollard_rho.md) — `factorize` / `prime_factors`
 - [编译期质因数分解](docs/number/pollard_rho_static.md) — `factorize_static` / `prime_factors_static`
+- [原根](docs/number/primitive_root.md) — `primitive_root(uint<32/64>)`（`constexpr`）
 - [单文件展开工具](docs/expand-includes.md) — `expand_includes.py`
 
 环境要求：
@@ -28,7 +29,8 @@
 │       ├── modint.md
 │       ├── pollard_rho.md
 │       ├── pollard_rho_static.md
-│       └── primality.md
+│       ├── primality.md
+│       └── primitive_root.md
 ├── weilycoder/
 │   ├── ds/
 │   │   └── fenwick.hpp
@@ -38,7 +40,8 @@
 │       ├── modint.hpp
 │       ├── pollard_rho.hpp
 │       ├── pollard_rho_static.hpp
-│       └── primality.hpp
+│       ├── primality.hpp
+│       └── primitive_root.hpp
 ├── expand_includes.py
 ├── .clang-format
 └── README.md
@@ -60,6 +63,7 @@ g++ -std=c++17 -O2 submit.cpp
 #include "weilycoder/number/primality.hpp"           // is_prime(uint<32/64>, constexpr)
 #include "weilycoder/number/pollard_rho.hpp"         // factorize / prime_factors
 #include "weilycoder/number/pollard_rho_static.hpp"  // factorize_static / prime_factors_static
+#include "weilycoder/number/primitive_root.hpp"      // primitive_root(uint<32/64>, constexpr)
 ```
 
 ## 代码风格
