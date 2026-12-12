@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"(?:\s*(?://.*)?)$')
+INCLUDE_DIRECTIVE_RE = re.compile(
+    r'^\s*#\s*include\s*(<[^>]+>|"[^"]+")(?:\s*(?://.*|/\*.*\*/))?$'
+)
 INCLUDE_GUARD_RE = re.compile(r"^\s*#\s*ifndef\s+([A-Za-z_]\w*)\s*(?://.*)?$")
 DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\b")
 CONDITIONAL_START_RE = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef)\b")
@@ -69,7 +72,57 @@ def strip_include_guard(lines: list[tuple[str, Path, int]]) -> list[tuple[str, P
     ]
 
 
-def expand_includes(source: Path, library_dir: Path) -> str:
+def include_sort_key(token: str) -> tuple[int, str]:
+    """Sort angle-bracket includes before quoted ones, then by header name."""
+    return (0 if token.startswith("<") else 1, token[1:-1])
+
+
+def hoist_includes(lines: list[str]) -> str:
+    """Move top-level includes to the file head, sorted and deduplicated.
+
+    Includes inside conditional compilation blocks are left in place so that
+    their surrounding conditions still apply.
+    """
+    includes: dict[str, str] = {}
+    body: list[str] = []
+    depth = 0
+
+    for line in lines:
+        directive = line.strip()
+        if CONDITIONAL_START_RE.match(directive):
+            depth += 1
+        elif ENDIF_RE.match(directive):
+            depth = max(depth - 1, 0)
+        elif depth == 0:
+            match = INCLUDE_DIRECTIVE_RE.match(line.rstrip("\r\n"))
+            if match is not None:
+                includes.setdefault(match.group(1), directive)
+                continue
+        body.append(line)
+
+    if not includes:
+        return "".join(body)
+
+    first_content = next(
+        (index for index, line in enumerate(body) if line.strip()),
+        len(body),
+    )
+    body = body[first_content:]
+    header = "".join(
+        f"{text}\n"
+        for _, text in sorted(
+            includes.items(), key=lambda item: include_sort_key(item[0])
+        )
+    )
+    if not body:
+        return header
+
+    if not body[-1].endswith(("\n", "\r")):
+        body[-1] = f"{body[-1]}\n"
+    return f"{header}\n{''.join(body)}"
+
+
+def expand_includes(source: Path, library_dir: Path, *, sort_includes: bool = True) -> str:
     """Return source text with each quoted include expanded at most once."""
     source = source.resolve()
     library_dir = library_dir.resolve()
@@ -131,7 +184,11 @@ def expand_includes(source: Path, library_dir: Path) -> str:
                 lines[index : index + 1] = replacement
             break
         else:
-            return "".join(line for line, _, _ in lines)
+            break
+
+    if not sort_includes:
+        return "".join(line for line, _, _ in lines)
+    return hoist_includes([line for line, _, _ in lines])
 
 
 def main() -> int:
@@ -140,7 +197,8 @@ def main() -> int:
         epilog=(
             "Quoted includes are searched relative to the including file, then "
             "in LIBRARY_DIR. Angle-bracket includes (such as <bits/stdc++.h>) "
-            "are left unchanged."
+            "are left unchanged. By default all includes outside conditional "
+            "blocks are moved to the top of the result, sorted and deduplicated."
         ),
     )
     parser.add_argument("source", type=Path, help="C++ source file to expand")
@@ -158,10 +216,21 @@ def main() -> int:
         type=Path,
         help="write the expanded source to this file (default: stdout)",
     )
+    parser.add_argument(
+        "--no-sort-includes",
+        dest="sort_includes",
+        action="store_false",
+        help="keep includes where the expanded files place them",
+    )
+    parser.set_defaults(sort_includes=True)
     args = parser.parse_args()
 
     try:
-        result = expand_includes(args.source, args.library_dir)
+        result = expand_includes(
+            args.source,
+            args.library_dir,
+            sort_includes=args.sort_includes,
+        )
         if args.output is None:
             sys.stdout.reconfigure(newline="\n")  # type: ignore
             sys.stdout.write(result)

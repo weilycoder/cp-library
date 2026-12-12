@@ -6,6 +6,8 @@
 
 尖括号 include（如 `<bits/stdc++.h>`）不会被展开。每个被包含文件最多插入一次；重复 include 会被删除。
 
+展开完成后，所有顶层 `#include` 会被移动到文件开头，排序并去重；该行为默认开启，可用 `--no-sort-includes` 关闭。
+
 ## 基本用法
 
 ```bash
@@ -34,7 +36,8 @@ python expand_includes.py main.cpp -I weilycoder/number -o submit.cpp
 ## 参数
 
 ```text
-usage: expand_includes.py [-h] [-I DIR] [-o OUTPUT] source
+usage: expand_includes.py [-h] [-I DIR] [-o OUTPUT] [--no-sort-includes]
+                          source
 ```
 
 | 参数 | 说明 |
@@ -42,6 +45,7 @@ usage: expand_includes.py [-h] [-I DIR] [-o OUTPUT] source
 | `source` | 要展开的 C++ 源文件 |
 | `-I DIR`, `--library-dir DIR` | 引号 include 的库根目录；默认是脚本所在目录 |
 | `-o OUTPUT`, `--output OUTPUT` | 输出文件；省略时写到标准输出 |
+| `--no-sort-includes` | 保留 include 在展开后出现的原位置（默认会移到文件开头并排序去重） |
 | `-h`, `--help` | 显示帮助 |
 
 ## 展开规则
@@ -54,10 +58,22 @@ usage: expand_includes.py [-h] [-I DIR] [-o OUTPUT] source
 - 脚本只识别形如 `#include "path.hpp"` 的引号 include。
 - 找不到文件时退出码为 1，并打印包含源文件名和行号的错误。
 
+## include 整理
+
+默认情况下，展开并去重后的所有 `#include` 会被移动到文件开头：
+
+- 尖括号 include 排在前，引号 include 排在后；同类按头文件名升序排列。
+- 完全相同的 include 只保留一条，保留第一次出现的写法（例如行尾注释）。
+- 位于 `#if` / `#ifdef` / `#ifndef` 等条件编译块内的 include 保持在原位置，以免破坏条件判断。
+- include 块与后续代码之间保留一个空行；文件开头的多余空行会被删除。
+
+使用 `--no-sort-includes` 可以关闭该整理，include 会留在展开后出现的位置。
+
 ## 示例
 
 ```cpp
 // main.cpp
+#include <vector>
 #include "weilycoder/number/modint.hpp"
 #include "weilycoder/number/modint.hpp"
 #include <bits/stdc++.h>
@@ -65,4 +81,18 @@ usage: expand_includes.py [-h] [-I DIR] [-o OUTPUT] source
 int main() {}
 ```
 
-上例第二个 `modint.hpp` 会被删除；尖括号 include 保持不变。
+上例第二个 `modint.hpp` 会被删除；展开完成后文件开头为（省略展开出的模板代码）：
+
+```cpp
+#include <bits/stdc++.h>
+#include <cassert>
+#include <cstdint>
+#include <istream>
+#include <ostream>
+#include <streambuf>
+#include <string_view>
+#include <type_traits>
+#include <vector>
+
+int main() {}
+```
