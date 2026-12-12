@@ -2,18 +2,18 @@
 
 头文件：`weilycoder/number/pollard_rho_static.hpp`
 
-`factorize_static(uint<Bits>)` 和 `prime_factors_static(uint<Bits>)` 是 [运行期 Pollard-Rho](pollard_rho.md) 的编译期版本。结果放在固定容量数组中，不使用堆分配，因此可以用于 `constexpr` 变量和 `static_assert`。支持 `Bits` 为 32 或 64。
+`factorize_static(uintn<Bits>)` 和 `prime_factors_static(uintn<Bits>)` 是 [运行期 Pollard-Rho](pollard_rho.md) 的编译期版本。结果放在固定容量数组中，不使用堆分配，因此可以用于 `constexpr` 变量和 `static_assert`。支持 `Bits` 为 32 或 64。
 
 ```cpp
 #include "weilycoder/number/pollard_rho_static.hpp"
 
-constexpr auto pairs = factorize_static(uint<64>(1000000016000000063ull));
+constexpr auto pairs = factorize_static(uintn<64>(1000000016000000063ull));
 static_assert(pairs.size() == 2);
 static_assert(pairs[0].prime.value() == 1000000007ull);
 static_assert(pairs[0].exponent == 1);
 static_assert(pairs[1].prime.value() == 1000000009ull);
 
-constexpr auto flat = prime_factors_static(uint<64>(12));
+constexpr auto flat = prime_factors_static(uintn<64>(12));
 static_assert(flat.size() == 3);
 static_assert(flat[0].value() == 2);
 static_assert(flat[2].value() == 3);
@@ -25,8 +25,8 @@ static_assert(flat[2].value() == 3);
 
 | 函数 | 返回类型 | 说明 |
 | --- | --- | --- |
-| `factorize_static(uint<Bits> value)` | `constexpr static_factorization<Bits>` | 结果语义同 `factorize`：升序的（质因数，指数）对，每个质因数只出现一次 |
-| `prime_factors_static(uint<Bits> value)` | `constexpr static_prime_factors<Bits>` | 结果语义同 `prime_factors`：升序的质因数，保留重数 |
+| `factorize_static(uintn<Bits> value)` | `constexpr static_factorization<Bits>` | 结果语义同 `factorize`：升序的（质因数，指数）对，每个质因数只出现一次 |
+| `prime_factors_static(uintn<Bits> value)` | `constexpr static_prime_factors<Bits>` | 结果语义同 `prime_factors`：升序的质因数，保留重数 |
 
 `Bits` 只能是 32 或 64，其他位宽会触发 `static_assert`。
 
@@ -35,7 +35,7 @@ static_assert(flat[2].value() == 3);
 | 类型 | 元素 | 接口 |
 | --- | --- | --- |
 | `static_factorization<Bits>` | `static_factor_entry<Bits>`，含 `prime` 与 `exponent` | `size()`、`empty()`、`operator[]`、`begin()`/`end()` |
-| `static_prime_factors<Bits>` | `uint<Bits>` | `size()`、`empty()`、`operator[]`、`begin()`/`end()` |
+| `static_prime_factors<Bits>` | `uintn<Bits>` | `size()`、`empty()`、`operator[]`、`begin()`/`end()` |
 
 `size()` 返回 `int`，结果支持 `range-for`。
 

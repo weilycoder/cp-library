@@ -62,7 +62,7 @@ constexpr std::uint64_t pollard_rho_find_factor(std::uint64_t value) {
 // Collects the prime factors of value. The sink must provide push_back(std::uint64_t).
 template <class Sink> constexpr void pollard_rho_collect(std::uint64_t value, Sink &factors) {
   if (value == 1) return;
-  if (is_prime(uint<64>(value))) {
+  if (is_prime(uintn<64>(value))) {
     factors.push_back(value);
     return;
   }
@@ -95,7 +95,7 @@ struct pollard_rho_vector_sink {
 } // namespace detail
 
 // Values below two have no prime factors. Otherwise the result is ascending, each prime repeated once per its exponent.
-template <int Bits> std::vector<uint<Bits>> prime_factors(uint<Bits> value) {
+template <int Bits> std::vector<uintn<Bits>> prime_factors(uintn<Bits> value) {
   static_assert(Bits == 32 || Bits == 64, "prime_factors supports 32-bit and 64-bit values");
   using value_type = typename detail::integer_types<Bits>::unsigned_type;
 
@@ -104,18 +104,18 @@ template <int Bits> std::vector<uint<Bits>> prime_factors(uint<Bits> value) {
   detail::pollard_rho_vector_sink sink{factors};
   detail::pollard_rho_factor_into(value.value(), sink);
 
-  std::vector<uint<Bits>> result;
+  std::vector<uintn<Bits>> result;
   result.reserve(factors.size());
   for (const std::uint64_t factor : factors) result.emplace_back(static_cast<value_type>(factor));
   return result;
 }
 
 // Values below two have no prime factors. Otherwise the result holds ascending distinct primes paired with exponents.
-template <int Bits> std::vector<std::pair<uint<Bits>, int>> factorize(uint<Bits> value) {
+template <int Bits> std::vector<std::pair<uintn<Bits>, int>> factorize(uintn<Bits> value) {
   static_assert(Bits == 32 || Bits == 64, "factorize supports 32-bit and 64-bit values");
 
-  std::vector<std::pair<uint<Bits>, int>> result;
-  for (const uint<Bits> factor : prime_factors(value)) {
+  std::vector<std::pair<uintn<Bits>, int>> result;
+  for (const uintn<Bits> factor : prime_factors(value)) {
     if (!result.empty() && result.back().first.value() == factor.value()) ++result.back().second;
     else result.emplace_back(factor, 1);
   }

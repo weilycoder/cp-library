@@ -4,8 +4,10 @@
 
 为不提供标准流运算符的定宽整数提供十进制输入输出：
 
-- `uint<Bits>`：无符号整数，`Bits ∈ {8, 16, 32, 64, 128}`
-- `sint<Bits>`：有符号整数，`Bits ∈ {8, 16, 32, 64, 128}`
+- `uintn<Bits>`：无符号整数，`Bits ∈ {8, 16, 32, 64, 128}`
+- `sintn<Bits>`：有符号整数，`Bits ∈ {8, 16, 32, 64, 128}`
+
+名称分别以 `uintn` 和 `sintn` 开头，区分无符号和有符号整数；末尾的 `n` 表示由模板参数指定的位宽，同时避免与 Linux 头文件中的全局 `uint` 名称冲突。
 
 ## 使用示例
 
@@ -14,13 +16,13 @@
 #include <iostream>
 
 int main() {
-  uint<128> a, b;
+  uintn<128> a, b;
   std::cin >> a >> b;
 
-  uint<128> sum = a + b;
+  uintn<128> sum = a + b;
   std::cout << sum << '\n';
 
-  sint<128> x;
+  sintn<128> x;
   if (std::cin >> x) std::cout << x << '\n';
 }
 ```
@@ -29,7 +31,7 @@ int main() {
 
 ```cpp
 std::cout << a + b;       // 编译错误
-uint<128> sum = a + b;
+uintn<128> sum = a + b;
 std::cout << sum;         // OK
 ```
 
@@ -54,7 +56,7 @@ std::cout << sum;         // OK
 - 在第一个非数字字符处停止。例如 `"123abc"` 读入 `123`，剩余字符留在流中。
 - 没有数字时设置 `failbit`。
 - 越界时设置 `failbit`，不会静默回绕。
-- 无符号类型读取负数时按 `2^Bits` 回绕。例如 `uint<32>` 读取 `"-1"` 得到 `4294967295`。
+- 无符号类型读取负数时按 `2^Bits` 回绕。例如 `uintn<32>` 读取 `"-1"` 得到 `4294967295`。
 - 有符号类型可读取 `-2^(Bits-1)`，但不能读取低于该下限的值。
 
 ## 输出行为

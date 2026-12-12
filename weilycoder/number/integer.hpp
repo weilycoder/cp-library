@@ -63,8 +63,8 @@ private:
 };
 } // namespace detail
 
-template <int Bits> using uint = detail::integer<Bits, false>;
-template <int Bits> using sint = detail::integer<Bits, true>;
+template <int Bits> using uintn = detail::integer<Bits, false>;
+template <int Bits> using sintn = detail::integer<Bits, true>;
 
 // Reads an optional sign followed by decimal digits straight from the stream buffer, so no token string is built, and an
 // out-of-range value sets failbit instead of silently wrapping.

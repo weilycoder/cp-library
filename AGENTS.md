@@ -56,7 +56,7 @@ g++ -std=c++17 -O2 submit.cpp
 
 ## 算法模块约定
 
-- 公开函数放在全局命名空间，风格与既有接口一致：参数用 `uint<Bits>`，用 `static_assert` 限制位宽，边界情况显式定义（例如小于 2 返回空）。
+- 公开函数放在全局命名空间，风格与既有接口一致：参数用 `uintn<Bits>`，用 `static_assert` 限制位宽，边界情况显式定义（例如小于 2 返回空）。
 - 复杂度与最坏输入写进文档；能构造最坏情况（如 64 位半素数）就实测一次耗时。
 - 文档结构：标题 → 头文件路径 → 可编译示例 → API 表 → 行为与边界 → 性能与实现要点。
 - 示例必须能直接复制编译（带 include），API 表使用 `| --- | --- |`。
@@ -79,7 +79,7 @@ g++ -std=c++17 -O2 submit.cpp
 
 ## 已知陷阱
 
-- `uint<Bits>` / `sint<Bits>` 的二元运算会退化为底层类型，输出前要存回封装类型（见 `docs/number/integer.md`）。
+- `uintn<Bits>` / `sintn<Bits>` 的二元运算会退化为底层类型，输出前要存回封装类型（见 `docs/number/integer.md`）。
 - `static_modint` 与 `dynamic_modint` 共用 `detail::basic_modint`，改接口要同时更新 `docs/number/modint.md` 和两版的测试。
 - `expand_includes.py` 只识别引号 include，并依赖标准形式的外层 include guard 来剥离；改 guard 形式前先确认工具仍能处理。
 - 32 位和 64 位路径都要测，`Bits == 32` 的分支容易漏。

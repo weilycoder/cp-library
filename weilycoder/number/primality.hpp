@@ -31,7 +31,7 @@ constexpr typename integer_types<Bits>::unsigned_type primality_pow_mod(typename
 } // namespace detail
 
 // Deterministic Miller-Rabin for the complete 32-bit and 64-bit unsigned ranges. Usable in constant expressions.
-template <int Bits> constexpr bool is_prime(uint<Bits> value) {
+template <int Bits> constexpr bool is_prime(uintn<Bits> value) {
   static_assert(Bits == 32 || Bits == 64, "is_prime supports 32-bit and 64-bit values");
   using value_type = typename detail::integer_types<Bits>::unsigned_type;
 

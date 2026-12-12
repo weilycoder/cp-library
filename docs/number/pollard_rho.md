@@ -2,17 +2,17 @@
 
 头文件：`weilycoder/number/pollard_rho.hpp`
 
-`factorize(uint<Bits>)` 和 `prime_factors(uint<Bits>)` 把无符号整数分解为质因数，支持 `Bits` 为 32 或 64，并覆盖对应位宽的完整取值范围。
+`factorize(uintn<Bits>)` 和 `prime_factors(uintn<Bits>)` 把无符号整数分解为质因数，支持 `Bits` 为 32 或 64，并覆盖对应位宽的完整取值范围。
 
 编译期版本在单独的头文件 `weilycoder/number/pollard_rho_static.hpp` 中，见 [编译期质因数分解](pollard_rho_static.md)。这样只使用运行期分解时不会把编译期结果类型和常量求值代码带进源文件。
 
 ```cpp
 #include "weilycoder/number/pollard_rho.hpp"
 
-auto pairs = factorize(uint<64>(1000000016000000063ull));
+auto pairs = factorize(uintn<64>(1000000016000000063ull));
 // {{1000000007, 1}, {1000000009, 1}}
 
-auto flat = prime_factors(uint<64>(12));
+auto flat = prime_factors(uintn<64>(12));
 // {2, 2, 3}
 ```
 
@@ -20,8 +20,8 @@ auto flat = prime_factors(uint<64>(12));
 
 | 函数 | 返回类型 | 说明 |
 | --- | --- | --- |
-| `factorize(uint<Bits> value)` | `std::vector<std::pair<uint<Bits>, int>>` | 升序的（质因数，指数）对，每个质因数只出现一次 |
-| `prime_factors(uint<Bits> value)` | `std::vector<uint<Bits>>` | 升序的质因数，保留重数，即每个质因数重复指数次 |
+| `factorize(uintn<Bits> value)` | `std::vector<std::pair<uintn<Bits>, int>>` | 升序的（质因数，指数）对，每个质因数只出现一次 |
+| `prime_factors(uintn<Bits> value)` | `std::vector<uintn<Bits>>` | 升序的质因数，保留重数，即每个质因数重复指数次 |
 
 `Bits` 只能是 32 或 64，其他位宽会触发 `static_assert`。
 

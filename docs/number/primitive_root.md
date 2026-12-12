@@ -5,12 +5,12 @@
 ```cpp
 #include "weilycoder/number/primitive_root.hpp"
 
-static_assert(primitive_root(uint<32>(17)).value() == 3);
-static_assert(primitive_root(uint<64>(14)).value() == 3);
-static_assert(primitive_root(uint<32>(8)).value() == 0);
+static_assert(primitive_root(uintn<32>(17)).value() == 3);
+static_assert(primitive_root(uintn<64>(14)).value() == 3);
+static_assert(primitive_root(uintn<32>(8)).value() == 0);
 
 int main() {
-  auto root = primitive_root(uint<64>(998244353)); // 3
+  auto root = primitive_root(uintn<64>(998244353)); // 3
   return root.value() == 3 ? 0 : 1;
 }
 ```
@@ -19,7 +19,7 @@ int main() {
 
 | 函数 | 返回类型 | 说明 |
 | --- | --- | --- |
-| `primitive_root(uint<Bits> value)` | `uint<Bits>` | 返回模 `value` 的最小正原根；不存在时返回 0 |
+| `primitive_root(uintn<Bits> value)` | `uintn<Bits>` | 返回模 `value` 的最小正原根；不存在时返回 0 |
 
 `Bits` 仅支持 32 或 64；接口为 C++17 `constexpr`，可用于运行期或编译期求值。
 
