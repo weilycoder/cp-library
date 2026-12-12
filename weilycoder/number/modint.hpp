@@ -1,5 +1,5 @@
-#ifndef MODINT_HPP
-#define MODINT_HPP
+#ifndef WEILYCODER_NUMBER_MODINT_HPP
+#define WEILYCODER_NUMBER_MODINT_HPP
 #include "montgomery.hpp"
 #include <cassert>
 #include <cstdint>
@@ -199,4 +199,4 @@ template <int Bits, typename ModulusSource> std::istream &operator>>(std::istrea
 template <int Bits, typename ModulusSource> std::ostream &operator<<(std::ostream &os, detail::basic_modint<Bits, ModulusSource> value) {
   return os << value.value();
 }
-#endif // MODINT_HPP
+#endif // WEILYCODER_NUMBER_MODINT_HPP

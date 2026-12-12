@@ -1,5 +1,5 @@
-#ifndef FENWICK_HPP
-#define FENWICK_HPP
+#ifndef WEILYCODER_DS_FENWICK_HPP
+#define WEILYCODER_DS_FENWICK_HPP
 #include <vector>
 
 template <typename it> constexpr it lsb(it x) { return x & -x; }
@@ -65,4 +65,4 @@ public:
   T sum(it l, it r) const { return (sum(d1, r) * r - sum(d1, l) * l) - (sum(d2, r) - sum(d2, l)); }
 };
 
-#endif // FENWICK_HPP
+#endif // WEILYCODER_DS_FENWICK_HPP

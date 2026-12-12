@@ -1,5 +1,5 @@
-#ifndef INTEGER_HPP
-#define INTEGER_HPP
+#ifndef WEILYCODER_NUMBER_INTEGER_HPP
+#define WEILYCODER_NUMBER_INTEGER_HPP
 #include <cstdint>
 #include <istream>
 #include <ostream>
@@ -138,4 +138,4 @@ template <int Bits, bool IsSigned> std::ostream &operator<<(std::ostream &os, de
   if (negative) *--begin = '-';
   return os << std::string_view(begin, static_cast<std::size_t>(end - begin));
 }
-#endif // INTEGER_HPP
+#endif // WEILYCODER_NUMBER_INTEGER_HPP

@@ -1,5 +1,5 @@
-#ifndef DYNAMIC_MODINT_HPP
-#define DYNAMIC_MODINT_HPP
+#ifndef WEILYCODER_NUMBER_DYNAMIC_MODINT_HPP
+#define WEILYCODER_NUMBER_DYNAMIC_MODINT_HPP
 #include "modint.hpp"
 #include <cassert>
 #include <cstdint>
@@ -32,4 +32,4 @@ private:
 template <int Bits, int Id = 0> using dynamic_modint = detail::basic_modint<Bits, detail::dynamic_modulus<Bits, Id>>;
 using dynamic_modint32 = dynamic_modint<32>;
 using dynamic_modint64 = dynamic_modint<64>;
-#endif // DYNAMIC_MODINT_HPP
+#endif // WEILYCODER_NUMBER_DYNAMIC_MODINT_HPP

@@ -1,5 +1,5 @@
-#ifndef PRIMALITY_HPP
-#define PRIMALITY_HPP
+#ifndef WEILYCODER_NUMBER_PRIMALITY_HPP
+#define WEILYCODER_NUMBER_PRIMALITY_HPP
 #include "integer.hpp"
 #include <cstdint>
 
@@ -70,4 +70,4 @@ template <int Bits> bool is_prime(uint<Bits> value) {
   }
   return true;
 }
-#endif // PRIMALITY_HPP
+#endif // WEILYCODER_NUMBER_PRIMALITY_HPP

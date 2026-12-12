@@ -1,5 +1,5 @@
-#ifndef MONTGOMERY_HPP
-#define MONTGOMERY_HPP
+#ifndef WEILYCODER_NUMBER_MONTGOMERY_HPP
+#define WEILYCODER_NUMBER_MONTGOMERY_HPP
 #include "integer.hpp"
 #include <cassert>
 #include <cstdint>
@@ -66,4 +66,4 @@ private:
     return result >= modulus_ ? result - modulus_ : result;
   }
 };
-#endif // MONTGOMERY_HPP
+#endif // WEILYCODER_NUMBER_MONTGOMERY_HPP
