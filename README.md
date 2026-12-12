@@ -6,6 +6,7 @@
 
 - [定宽整数](docs/integer.md) — `uint<Bits>` / `sint<Bits>`
 - [Montgomery 模整数](docs/modint.md) — `modint32` / `modint64`
+- [素性判定](docs/number/primality.md) — `is_prime(uint<32/64>)`
 - [单文件展开工具](docs/expand-includes.md) — `expand_includes.py`
 
 环境要求：
@@ -24,7 +25,8 @@
 │   └── expand-includes.md
 ├── weilycoder/number/
 │   ├── integer.hpp
-│   └── modint.hpp
+│   ├── modint.hpp
+│   └── primality.hpp
 ├── expand_includes.py
 ├── .clang-format
 └── README.md
